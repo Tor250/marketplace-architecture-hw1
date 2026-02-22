@@ -1,0 +1,100 @@
+specification {
+  element person {
+    style { shape person color green }
+  }
+  element system {
+    style { color blue }
+  }
+  element service {
+    style { color red }
+  }
+  element database {
+    style { shape cylinder color gray }
+  }
+  element queue {
+    style { shape queue color blue }
+  }
+  element external {
+    style { color indigo border dashed }
+  }
+}
+
+model {
+
+  buyer = person "Покупатель" "Просматривает товары, оформляет заказы"
+  seller = person "Продавец" "Управляет товарами и ценами"
+  admin = person "Администратор" "Мониторинг и управление системой"
+
+  marketplace = system "Marketplace Platform" "Платформа онлайн-маркетплейса" {
+
+    apiGateway = service "API Gateway" "Маршрутизация и аутентификация" "Node.js"
+    userService = service "User Service" "Пользователи и роли" "Python/FastAPI"
+    catalogService = service "Catalog Service" "Товары и категории" "Python/FastAPI"
+    orderService = service "Order Service" "Заказы и корзина" "Python/FastAPI"
+    paymentService = service "Payment Service" "Платежи" "Python/FastAPI"
+    notificationService = service "Notification Service" "Email уведомления" "Python/FastAPI"
+
+    broker = queue "Message Broker" "События домена" "RabbitMQ"
+    cache = service "Redis Cache" "Кэш сессий и товаров" "Redis"
+
+    userDb = database "User DB" "Данные пользователей" "PostgreSQL"
+    catalogDb = database "Catalog DB" "Данные товаров" "PostgreSQL"
+    orderDb = database "Order DB" "Данные заказов" "PostgreSQL"
+    paymentDb = database "Payment DB" "Транзакции" "PostgreSQL"
+  }
+
+  paymentGateway = external "External Payment Gateway" "Сторонние платежи"
+  emailProvider = external "Email Provider" "Внешний email сервис"
+
+  buyer -> marketplace "Uses"
+  seller -> marketplace "Manages products"
+  admin -> marketplace "Monitors"
+
+  buyer -> apiGateway "HTTPS"
+  seller -> apiGateway "HTTPS"
+  admin -> apiGateway "HTTPS"
+
+  apiGateway -> userService "HTTP/gRPC"
+  apiGateway -> catalogService "HTTP/gRPC"
+  apiGateway -> orderService "HTTP/gRPC"
+  apiGateway -> paymentService "HTTP/gRPC"
+  apiGateway -> cache "Redis"
+
+  userService -> userDb "SQL"
+  catalogService -> catalogDb "SQL"
+  orderService -> orderDb "SQL"
+  paymentService -> paymentDb "SQL"
+
+  orderService -> catalogService "Синхронно: проверка остатков"
+  orderService -> paymentService "Синхронно: создание платежа"
+
+  orderService -> broker "Публикует OrderCreated"
+  paymentService -> broker "Публикует PaymentProcessed"
+  notificationService -> broker "Подписывается на события"
+
+  paymentService -> paymentGateway "HTTPS"
+  notificationService -> emailProvider "HTTPS"
+}
+
+views {
+
+  view systemContext {
+    title "System Context Diagram"
+    include buyer
+    include seller
+    include admin
+    include marketplace
+  }
+
+  view containers {
+    title "Container Diagram"
+    include marketplace.*
+    include buyer
+    include seller
+    include admin
+  }
+
+  view index {
+    include *
+  }
+}
